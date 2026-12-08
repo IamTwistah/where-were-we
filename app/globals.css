@@ -17,9 +17,9 @@
   --theme-muted: #6e6e73; /* secondary text */
   --theme-faint: #aeaeb2; /* tertiary text, chevrons */
   --theme-separator: rgba(60, 60, 67, 0.14); /* hairlines between rows */
-  --theme-accent: #ff6b3d; /* main buttons, highlights (warm sunset orange) */
+  --theme-accent: #6b8a5a; /* main buttons, highlights (sage leaf green) */
   --theme-accent-text: #ffffff; /* text on the accent color */
-  --theme-success: #30d158; /* the "watched" checkmark */
+  --theme-success: #4e9f5b; /* the "watched" checkmark (leafy green) */
   --theme-stale: #ff9f0a; /* "it's been a while" */
   --theme-danger: #ff3b30; /* errors and Delete */
 }
@@ -33,9 +33,9 @@
     --theme-muted: #98989f;
     --theme-faint: #636366;
     --theme-separator: rgba(84, 84, 88, 0.45);
-    --theme-accent: #ff7a4d;
+    --theme-accent: #7e9c6c;
     --theme-accent-text: #ffffff;
-    --theme-success: #32d74b;
+    --theme-success: #5fb86c;
     --theme-stale: #ffb340;
     --theme-danger: #ff453a;
   }
