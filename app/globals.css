@@ -17,7 +17,7 @@
   --theme-muted: #6e6e73; /* secondary text */
   --theme-faint: #aeaeb2; /* tertiary text, chevrons */
   --theme-separator: rgba(60, 60, 67, 0.14); /* hairlines between rows */
-  --theme-accent: #ff6b3d; /* main buttons, highlights (warm sunset orange) */
+  --theme-accent: #6b8f5e; /* main buttons, highlights (sage leaf green) */
   --theme-accent-text: #ffffff; /* text on the accent color */
   --theme-success: #30d158; /* the "watched" checkmark */
   --theme-stale: #ff9f0a; /* "it's been a while" */
@@ -33,7 +33,7 @@
     --theme-muted: #98989f;
     --theme-faint: #636366;
     --theme-separator: rgba(84, 84, 88, 0.45);
-    --theme-accent: #ff7a4d;
+    --theme-accent: #7fa070;
     --theme-accent-text: #ffffff;
     --theme-success: #32d74b;
     --theme-stale: #ffb340;
