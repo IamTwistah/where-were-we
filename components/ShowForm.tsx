@@ -113,7 +113,7 @@ export default function ShowForm({ mode, show, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[94dvh] w-full animate-sheet-up flex-col overflow-hidden rounded-t-[14px] bg-background font-sans text-text sm:shadow-2xl sm:max-h-[min(94dvh,880px)] sm:max-w-[540px] sm:rounded-[14px]"
+        className="flex max-h-[94dvh] w-full animate-sheet-up flex-col overflow-hidden rounded-t-[14px] bg-background font-sans text-text ring-1 ring-separator sm:shadow-2xl sm:max-h-[min(94dvh,880px)] sm:max-w-[540px] sm:rounded-[14px]"
       >
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col" noValidate>
           {/* Hidden fields keep FormData identical to the server's contract. */}
