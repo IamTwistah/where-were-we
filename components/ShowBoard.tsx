@@ -36,38 +36,61 @@ function todayHeading(): string {
 export function Header({ onAdd }: { onAdd?: () => void }) {
   const isClient = useIsClient();
   return (
-    <header className="flex items-end justify-between gap-3 pb-4 pt-3">
-      <div className="min-w-0">
-        <p className="h-[18px] text-[13px] font-semibold uppercase tracking-[0.04em] text-muted">
+    <header className="pb-4 pt-3">
+      <div className="flex h-9 items-center justify-between gap-3">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-muted">
           {isClient ? todayHeading() : ""}
         </p>
-        <h1 className="text-[34px] font-bold leading-[1.15] tracking-[-0.02em]">Where Were We?</h1>
-      </div>
-      <div className="mb-1 flex shrink-0 items-center gap-2">
-        <a
-          href="/logout"
-          aria-label="Lock"
-          title="Lock"
-          className="pressable flex size-9 items-center justify-center rounded-full bg-surface-2 text-muted"
-        >
-          <svg viewBox="0 0 24 24" className="size-[17px]" fill="none" aria-hidden>
-            <rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor" />
-            <path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5" stroke="currentColor" strokeWidth="2" />
-          </svg>
-        </a>
-        {onAdd && (
-          <button
-            type="button"
-            onClick={onAdd}
-            aria-label="Add show"
-            className="pressable flex size-9 items-center justify-center rounded-full bg-accent text-accent-text shadow-[0_4px_12px_color-mix(in_srgb,var(--theme-accent)_40%,transparent)]"
+        <div className="flex shrink-0 items-center gap-2">
+          <a
+            href="/logout"
+            aria-label="Lock"
+            title="Lock"
+            className="pressable flex size-9 items-center justify-center rounded-full bg-surface-2 text-muted"
           >
-            <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
-              <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+            <svg
+              viewBox="0 0 24 24"
+              className="size-[17px]"
+              fill="none"
+              aria-hidden
+            >
+              <rect
+                x="5"
+                y="10.5"
+                width="14"
+                height="10"
+                rx="2.5"
+                fill="currentColor"
+              />
+              <path
+                d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
             </svg>
-          </button>
-        )}
+          </a>
+          {onAdd && (
+            <button
+              type="button"
+              onClick={onAdd}
+              aria-label="Add show"
+              className="pressable flex size-9 items-center justify-center rounded-full bg-accent text-accent-text shadow-[0_4px_12px_color-mix(in_srgb,var(--theme-accent)_40%,transparent)]"
+            >
+              <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
+                <path
+                  d="M12 5v14M5 12h14"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          )}
+        </div>
       </div>
+      <h1 className="mt-1 text-[34px] font-bold leading-[1.15] tracking-[-0.02em]">
+        Where Were We?
+      </h1>
     </header>
   );
 }
@@ -90,14 +113,20 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
     [shows],
   );
   const activeService =
-    serviceFilter !== "all" && services.some((s) => s.id === serviceFilter) ? serviceFilter : "all";
+    serviceFilter !== "all" && services.some((s) => s.id === serviceFilter)
+      ? serviceFilter
+      : "all";
 
   const visible =
-    activeService === "all" ? byStatus : byStatus.filter((s) => s.service === activeService);
+    activeService === "all"
+      ? byStatus
+      : byStatus.filter((s) => s.service === activeService);
 
   // "Up Next" = the most recently watched current show (list is sorted that way).
   const upNext =
-    statusFilter === "current" && visible[0]?.last_watched_on ? visible[0] : null;
+    statusFilter === "current" && visible[0]?.last_watched_on
+      ? visible[0]
+      : null;
   const rest = upNext ? visible.slice(1) : visible;
 
   const sectionTitle =
@@ -144,7 +173,9 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
                   selected={activeService === svc.id}
                   dimmed={activeService !== "all" && activeService !== svc.id}
                   label={svc.label}
-                  onClick={() => setServiceFilter(activeService === svc.id ? "all" : svc.id)}
+                  onClick={() =>
+                    setServiceFilter(activeService === svc.id ? "all" : svc.id)
+                  }
                 >
                   <ServiceIcon service={svc.id} size={40} />
                 </LogoFilter>
@@ -162,7 +193,10 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
                 </h2>
                 <ul className="divide-y divide-separator overflow-hidden rounded-[14px] bg-surface [&>li]:border-separator">
                   {rest.map((show) => (
-                    <li key={show.id} className="animate-rise ml-[74px] [&>article]:-ml-[74px]">
+                    <li
+                      key={show.id}
+                      className="animate-rise ml-[74px] [&>article]:-ml-[74px]"
+                    >
                       <ShowRow show={show} />
                     </li>
                   ))}
@@ -173,7 +207,9 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
             {visible.length === 0 && (
               <div className="rounded-[14px] bg-surface px-6 py-10 text-center">
                 <p className="text-[17px] font-semibold">Nothing here</p>
-                <p className="mt-1 text-[15px] text-muted">No shows match these filters.</p>
+                <p className="mt-1 text-[15px] text-muted">
+                  No shows match these filters.
+                </p>
                 <button
                   type="button"
                   onClick={() => {
@@ -247,10 +283,12 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
           <ServiceIcon service="crave" size={64} />
         </span>
       </div>
-      <h2 className="mt-8 text-[22px] font-bold tracking-[-0.01em]">Nothing on the go</h2>
+      <h2 className="mt-8 text-[22px] font-bold tracking-[-0.01em]">
+        Nothing on the go
+      </h2>
       <p className="mt-2 max-w-[300px] text-[15px] leading-[1.45] text-muted">
-        Add the shows you&apos;re in the middle of. Next time, you&apos;ll know exactly where you
-        were.
+        Add the shows you&apos;re in the middle of. Next time, you&apos;ll know
+        exactly where you were.
       </p>
       <button
         type="button"

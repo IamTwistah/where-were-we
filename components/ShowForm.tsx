@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { createShow, deleteShow, updateShow } from "@/app/actions";
 import ServiceIcon from "@/components/ServiceIcon";
 import Segmented from "@/components/Segmented";
@@ -102,7 +103,8 @@ export default function ShowForm({ mode, show, onClose }: Props) {
 
   const saving = isPending && busy === "save";
 
-  return (
+  // Rendered into <body> so animated/transformed parents (list rows) can't trap it.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-black/40 sm:items-center sm:p-6"
       onClick={(e) => {
@@ -269,7 +271,8 @@ export default function ShowForm({ mode, show, onClose }: Props) {
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -1,1 +1,7 @@
-<svg fill="#E50914" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Netflix</title><path d="m5.398 0 8.348 23.602c2.346.059 4.856.398 4.856.398L10.113 0H5.398zm8.489 0v9.172l4.715 13.33V0h-4.715zM5.398 1.5V24c1.873-.225 2.81-.312 4.715-.398V14.83L5.398 1.5z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 180" role="img"><title>Netflix</title>
+<defs><linearGradient id="nshade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".35" stop-color="#000" stop-opacity="0"/></linearGradient></defs>
+<path d="M0 0h29v180l-29 -4z" fill="#B1060F"/>
+<path d="M71 0h29v176l-29 4z" fill="#B1060F"/>
+<path d="M0 0h29l71 180h-29z" fill="#E50914"/>
+<path d="M0 0h29l71 180h-29z" fill="url(#nshade)" opacity=".55"/>
+</svg>

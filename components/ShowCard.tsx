@@ -229,7 +229,7 @@ export function ShowRow({ show }: { show: Show }) {
           >
             {show.title}
           </h3>
-          <p className="truncate text-[13px] leading-5 text-muted">
+          <p className="line-clamp-2 text-[13px] leading-5 text-muted">
             {meta.length > 0 && <span className="tabular-nums">{meta.join(" · ")}</span>}
             {meta.length > 0 && " · "}
             <span className={stale ? "font-medium text-stale" : ""}>

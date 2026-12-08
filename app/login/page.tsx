@@ -24,7 +24,7 @@ export default function LoginPage() {
   );
 }
 
-/** The app's icon: a bookmark with a play triangle cut out of it. */
+/** The app's icon (matches app/icon.svg). */
 function AppIcon() {
   return (
     <div
@@ -37,18 +37,11 @@ function AppIcon() {
           "0 12px 28px -10px color-mix(in srgb, var(--theme-accent) 65%, transparent), inset 0 1px 0 color-mix(in srgb, var(--theme-accent-text) 30%, transparent)",
       }}
     >
-      <svg viewBox="0 0 24 24" width="46" height="46">
-        <defs>
-          <mask id="www-icon-cut">
-            <rect width="24" height="24" fill="white" />
-            <path d="M10.2 7.6v5.8a.5.5 0 0 0 .76.43l4.6-2.9a.5.5 0 0 0 0-.85l-4.6-2.9a.5.5 0 0 0-.76.42z" fill="black" />
-          </mask>
-        </defs>
-        <path
-          d="M7 2.75h10A1.75 1.75 0 0 1 18.75 4.5v16.1a.6.6 0 0 1-.93.5L12 17.2l-5.82 3.9a.6.6 0 0 1-.93-.5V4.5A1.75 1.75 0 0 1 7 2.75z"
-          fill="var(--theme-accent-text)"
-          mask="url(#www-icon-cut)"
-        />
+      {/* Same mark as the home-screen icon: a play button inside a 3/4 progress ring. */}
+      <svg viewBox="0 0 1024 1024" width="58" height="58">
+        <circle cx="512" cy="512" r="300" fill="none" stroke="var(--theme-accent-text)" strokeOpacity=".3" strokeWidth="64" />
+        <circle cx="512" cy="512" r="300" fill="none" stroke="var(--theme-accent-text)" strokeWidth="64" strokeLinecap="round" strokeDasharray="1414 1885" transform="rotate(-90 512 512)" />
+        <path d="M452 392 L452 632 L648 512 Z" fill="var(--theme-accent-text)" stroke="var(--theme-accent-text)" strokeWidth="40" strokeLinejoin="round" />
       </svg>
     </div>
   );
