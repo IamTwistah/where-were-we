@@ -10,6 +10,7 @@ export const SERVICES = [
   { id: "hulu", label: "Hulu", color: "#1CE783", tile: { bg: "radial-gradient(140% 70% at 50% -5%,#1E5A3E 0%,#0C1F17 45%,#050B08 100%)", logo: "/logos/hulu.svg", width: 64 } },
   { id: "crave", label: "Crave", color: "#14A8F0", tile: { bg: "radial-gradient(150% 75% at 50% -10%,#2457E6 0%,#0B1E7A 35%,#050A2E 70%,#03061C 100%)", logo: "/logos/crave.svg", width: 72 } },
   { id: "apple", label: "Apple TV", color: "#B99BFF", tile: { bg: "#000000", logo: "/logos/apple.svg", width: 70 } },
+  { id: "paramount", label: "Paramount+", color: "#0064FF", tile: { bg: "radial-gradient(130% 110% at 30% 0%,#2E86FF 0%,#0A66FF 45%,#0050E6 100%)", logo: "/logos/paramount.svg", width: 74 } },
   { id: "other", label: "Other", color: "#8E8E93", tile: { bg: "linear-gradient(160deg,#A1A1A6,#6E6E73)", logo: null, width: 0 } },
 ] as const;
 
