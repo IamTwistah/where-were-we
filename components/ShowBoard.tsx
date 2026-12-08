@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import { SERVICES, type ServiceId, type StatusId } from "@/lib/constants";
 import type { Show } from "@/lib/types";
-import ShowCard from "./ShowCard";
+import Segmented from "./Segmented";
+import ServiceIcon from "./ServiceIcon";
+import { ShowRow, UpNextCard, useIsClient } from "./ShowCard";
 import ShowForm from "./ShowForm";
 
 type StatusFilter = "current" | "finished" | "dropped" | "all";
@@ -21,6 +23,57 @@ function matchesStatus(status: StatusId, filter: StatusFilter): boolean {
   return status === filter;
 }
 
+function todayHeading(): string {
+  return new Date().toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+/* ---------- header: date, large title, lock + add ---------- */
+
+export function Header({ onAdd }: { onAdd?: () => void }) {
+  const isClient = useIsClient();
+  return (
+    <header className="flex items-end justify-between gap-3 pb-4 pt-3">
+      <div className="min-w-0">
+        <p className="h-[18px] text-[13px] font-semibold uppercase tracking-[0.04em] text-muted">
+          {isClient ? todayHeading() : ""}
+        </p>
+        <h1 className="text-[34px] font-bold leading-[1.15] tracking-[-0.02em]">Where Were We?</h1>
+      </div>
+      <div className="mb-1 flex shrink-0 items-center gap-2">
+        <a
+          href="/logout"
+          aria-label="Lock"
+          title="Lock"
+          className="pressable flex size-9 items-center justify-center rounded-full bg-surface-2 text-muted"
+        >
+          <svg viewBox="0 0 24 24" className="size-[17px]" fill="none" aria-hidden>
+            <rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor" />
+            <path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5" stroke="currentColor" strokeWidth="2" />
+          </svg>
+        </a>
+        {onAdd && (
+          <button
+            type="button"
+            onClick={onAdd}
+            aria-label="Add show"
+            className="pressable flex size-9 items-center justify-center rounded-full bg-accent text-accent-text shadow-[0_4px_12px_color-mix(in_srgb,var(--theme-accent)_40%,transparent)]"
+          >
+            <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
+              <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
+
+/* ---------- the board ---------- */
+
 export default function ShowBoard({ shows }: { shows: Show[] }) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("current");
   const [serviceFilter, setServiceFilter] = useState<ServiceId | "all">("all");
@@ -31,163 +84,181 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
     [shows, statusFilter],
   );
 
-  // Service chips: only services that have at least one show (any status).
-  const serviceChips = useMemo(
-    () =>
-      SERVICES.filter((svc) => shows.some((s) => s.service === svc.id)).map(
-        (svc) => ({
-          ...svc,
-          count: byStatus.filter((s) => s.service === svc.id).length,
-        }),
-      ),
-    [shows, byStatus],
+  // Logo filter: only services that have at least one show (any status).
+  const services = useMemo(
+    () => SERVICES.filter((svc) => shows.some((s) => s.service === svc.id)),
+    [shows],
   );
-
-  // If the selected service no longer has any shows, fall back to "All".
   const activeService =
-    serviceFilter !== "all" && serviceChips.some((c) => c.id === serviceFilter)
-      ? serviceFilter
-      : "all";
+    serviceFilter !== "all" && services.some((s) => s.id === serviceFilter) ? serviceFilter : "all";
 
   const visible =
-    activeService === "all"
-      ? byStatus
-      : byStatus.filter((s) => s.service === activeService);
+    activeService === "all" ? byStatus : byStatus.filter((s) => s.service === activeService);
 
-  const addButton = (
-    <button
-      type="button"
-      onClick={() => setAdding(true)}
-      className="min-h-12 w-full rounded-2xl bg-accent px-5 text-base font-semibold text-accent-text shadow-sm active:scale-[0.99]"
-    >
-      + Add show
-    </button>
-  );
+  // "Up Next" = the most recently watched current show (list is sorted that way).
+  const upNext =
+    statusFilter === "current" && visible[0]?.last_watched_on ? visible[0] : null;
+  const rest = upNext ? visible.slice(1) : visible;
+
+  const sectionTitle =
+    statusFilter === "current"
+      ? upNext
+        ? "Also watching"
+        : "Watching"
+      : STATUS_FILTERS.find((f) => f.id === statusFilter)!.label;
 
   return (
-    <div>
-      {addButton}
+    <>
+      <Header onAdd={() => setAdding(true)} />
 
       {shows.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
-          <p className="text-4xl" aria-hidden>
-            ☕
-          </p>
-          <p className="mt-2 text-lg font-semibold">Nothing here yet!</p>
-          <p className="mt-1 text-muted">
-            Add the show you&apos;re in the middle of, so next time you&apos;ll
-            know exactly where you were.
-          </p>
-        </div>
+        <EmptyState onAdd={() => setAdding(true)} />
       ) : (
         <>
-          <div
-            className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1"
-            role="group"
-            aria-label="Filter by status"
-          >
-            {STATUS_FILTERS.map((f) => (
-              <Chip
-                key={f.id}
-                selected={statusFilter === f.id}
-                onClick={() => setStatusFilter(f.id)}
-                label={f.label}
-                count={shows.filter((s) => matchesStatus(s.status, f.id)).length}
-              />
-            ))}
-          </div>
+          <Segmented
+            name="Filter by status"
+            options={STATUS_FILTERS}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
 
-          {serviceChips.length > 1 && (
+          {services.length > 1 && (
             <div
-              className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1"
-              role="group"
+              role="radiogroup"
               aria-label="Filter by service"
+              className="no-scrollbar -mx-4 mt-4 flex gap-3 overflow-x-auto px-4 py-1"
             >
-              <Chip
+              <LogoFilter
                 selected={activeService === "all"}
+                dimmed={false}
+                label="All"
                 onClick={() => setServiceFilter("all")}
-                label="All services"
-                count={byStatus.length}
-              />
-              {serviceChips.map((svc) => (
-                <Chip
+              >
+                <span className="flex size-10 items-center justify-center rounded-[9px] bg-surface-2 text-[13px] font-semibold text-muted">
+                  All
+                </span>
+              </LogoFilter>
+              {services.map((svc) => (
+                <LogoFilter
                   key={svc.id}
                   selected={activeService === svc.id}
-                  onClick={() => setServiceFilter(svc.id)}
+                  dimmed={activeService !== "all" && activeService !== svc.id}
                   label={svc.label}
-                  count={svc.count}
-                  dotColor={svc.color}
-                />
+                  onClick={() => setServiceFilter(activeService === svc.id ? "all" : svc.id)}
+                >
+                  <ServiceIcon service={svc.id} size={40} />
+                </LogoFilter>
               ))}
             </div>
           )}
 
-          {visible.length === 0 ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-border bg-surface p-6 text-center">
-              <p className="font-semibold">Nothing matches these filters.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusFilter("all");
-                  setServiceFilter("all");
-                }}
-                className="mt-2 min-h-11 rounded-full px-4 text-accent underline underline-offset-2"
-              >
-                Show everything
-              </button>
-            </div>
-          ) : (
-            <ul className="mt-4 space-y-3">
-              {visible.map((show) => (
-                <li key={show.id}>
-                  <ShowCard show={show} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="mt-5 space-y-7">
+            {upNext && <UpNextCard key={upNext.id} show={upNext} />}
+
+            {rest.length > 0 && (
+              <section>
+                <h2 className="px-4 pb-1.5 text-[13px] font-semibold uppercase tracking-[0.04em] text-muted">
+                  {sectionTitle}
+                </h2>
+                <ul className="divide-y divide-separator overflow-hidden rounded-[14px] bg-surface [&>li]:border-separator">
+                  {rest.map((show) => (
+                    <li key={show.id} className="animate-rise ml-[74px] [&>article]:-ml-[74px]">
+                      <ShowRow show={show} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {visible.length === 0 && (
+              <div className="rounded-[14px] bg-surface px-6 py-10 text-center">
+                <p className="text-[17px] font-semibold">Nothing here</p>
+                <p className="mt-1 text-[15px] text-muted">No shows match these filters.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter("all");
+                    setServiceFilter("all");
+                  }}
+                  className="mt-3 min-h-11 px-4 text-[17px] text-accent"
+                >
+                  Show everything
+                </button>
+              </div>
+            )}
+          </div>
         </>
       )}
 
       {adding && <ShowForm mode="add" onClose={() => setAdding(false)} />}
-    </div>
+    </>
   );
 }
 
-function Chip({
+function LogoFilter({
   selected,
-  onClick,
+  dimmed,
   label,
-  count,
-  dotColor,
+  onClick,
+  children,
 }: {
   selected: boolean;
-  onClick: () => void;
+  dimmed: boolean;
   label: string;
-  count?: number;
-  dotColor?: string;
+  onClick: () => void;
+  children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
+      role="radio"
+      aria-checked={selected}
+      aria-label={label}
       onClick={onClick}
-      aria-pressed={selected}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors ${
-        selected
-          ? "border-accent bg-accent text-accent-text"
-          : "border-border bg-surface text-text hover:bg-surface-soft"
-      }`}
+      className="pressable flex shrink-0 flex-col items-center gap-1.5"
     >
-      {dotColor && (
-        <span
-          aria-hidden
-          className="inline-block size-2.5 rounded-full ring-1 ring-white/70"
-          style={{ backgroundColor: dotColor }}
-        />
-      )}
-      {label}
-      {count !== undefined && (
-        <span className={selected ? "opacity-85" : "text-muted"}>{count}</span>
-      )}
+      <span
+        className={`rounded-[12px] p-[2px] ring-2 transition-all duration-200 ${
+          selected ? "ring-accent" : "ring-transparent"
+        } ${dimmed ? "opacity-40" : ""}`}
+      >
+        {children}
+      </span>
+      <span
+        className={`max-w-[56px] truncate text-[11px] ${selected ? "font-semibold text-text" : "text-muted"}`}
+      >
+        {label}
+      </span>
     </button>
+  );
+}
+
+function EmptyState({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="flex animate-rise flex-col items-center px-6 pb-10 pt-16 text-center">
+      <div className="relative h-[92px] w-[170px]" aria-hidden>
+        <span className="absolute left-0 top-4 -rotate-12">
+          <ServiceIcon service="netflix" size={64} />
+        </span>
+        <span className="absolute left-[53px] top-0 z-10 drop-shadow-xl">
+          <ServiceIcon service="disney" size={64} />
+        </span>
+        <span className="absolute right-0 top-4 rotate-12">
+          <ServiceIcon service="crave" size={64} />
+        </span>
+      </div>
+      <h2 className="mt-8 text-[22px] font-bold tracking-[-0.01em]">Nothing on the go</h2>
+      <p className="mt-2 max-w-[300px] text-[15px] leading-[1.45] text-muted">
+        Add the shows you&apos;re in the middle of. Next time, you&apos;ll know exactly where you
+        were.
+      </p>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="pressable mt-7 h-[50px] rounded-[14px] bg-accent px-8 text-[17px] font-semibold text-accent-text"
+      >
+        Add a Show
+      </button>
+    </div>
   );
 }

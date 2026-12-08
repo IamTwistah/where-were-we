@@ -2,53 +2,78 @@
 
 /* ==========================================================================
    THEME — tweak me!
-   All the app's colors live here. Change a value, save, and the whole app
-   follows. Any CSS color works: #hex, rgb(), hsl(), or names like "pink".
-   (Streaming-service badge colors live in lib/constants.ts.)
+   Every color in the app lives here, once for light mode and once for dark
+   mode (the phone's setting decides which one shows). Change a value, save,
+   and the whole app follows. Any CSS color works: #hex, rgb(), hsl().
+   Streaming-service tiles (logo + background) live in lib/constants.ts.
    ========================================================================== */
 :root {
-  --theme-background: #fdf6ee; /* page background (warm cream) */
-  --theme-surface: #ffffff; /* cards, the add/edit sheet */
-  --theme-surface-soft: #f6ebdf; /* chips, pills, inputs, subtle fills */
-  --theme-text: #3d2f28; /* main text */
-  --theme-muted: #8a766a; /* secondary / small text */
-  --theme-accent: #c9553e; /* buttons, selected chips (coral) */
-  --theme-accent-text: #ffffff; /* text on top of the accent color */
-  --theme-border: #ecdccb; /* card + input outlines */
-  --theme-stale: #fbe3bf; /* "It's been a while" tag background */
-  --theme-stale-text: #8a4b00; /* "It's been a while" tag text */
-  --theme-danger: #b4352a; /* errors and the Delete button */
+  color-scheme: light dark;
+
+  --theme-background: #f2f2f7; /* page background */
+  --theme-surface: #ffffff; /* cards, list rows, the add/edit sheet */
+  --theme-surface-2: #e9e9ee; /* inputs, segmented controls, subtle fills */
+  --theme-text: #1c1c1e; /* main text */
+  --theme-muted: #6e6e73; /* secondary text */
+  --theme-faint: #aeaeb2; /* tertiary text, chevrons */
+  --theme-separator: rgba(60, 60, 67, 0.14); /* hairlines between rows */
+  --theme-accent: #ff6b3d; /* main buttons, highlights (warm sunset orange) */
+  --theme-accent-text: #ffffff; /* text on the accent color */
+  --theme-success: #30d158; /* the "watched" checkmark */
+  --theme-stale: #ff9f0a; /* "it's been a while" */
+  --theme-danger: #ff3b30; /* errors and Delete */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --theme-background: #000000;
+    --theme-surface: #1c1c1e;
+    --theme-surface-2: #2c2c2e;
+    --theme-text: #f5f5f7;
+    --theme-muted: #98989f;
+    --theme-faint: #636366;
+    --theme-separator: rgba(84, 84, 88, 0.45);
+    --theme-accent: #ff7a4d;
+    --theme-accent-text: #ffffff;
+    --theme-success: #32d74b;
+    --theme-stale: #ffb340;
+    --theme-danger: #ff453a;
+  }
 }
 /* ======================== end of THEME block ============================ */
 
 @theme inline {
   --color-background: var(--theme-background);
   --color-surface: var(--theme-surface);
-  --color-surface-soft: var(--theme-surface-soft);
+  --color-surface-2: var(--theme-surface-2);
   --color-text: var(--theme-text);
   --color-muted: var(--theme-muted);
+  --color-faint: var(--theme-faint);
+  --color-separator: var(--theme-separator);
   --color-accent: var(--theme-accent);
   --color-accent-text: var(--theme-accent-text);
-  --color-border: var(--theme-border);
+  --color-success: var(--theme-success);
   --color-stale: var(--theme-stale);
-  --color-stale-text: var(--theme-stale-text);
   --color-danger: var(--theme-danger);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* San Francisco on Apple devices; clean fallbacks elsewhere. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    var(--font-geist-sans), system-ui, sans-serif;
+  --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont,
+    var(--font-geist-sans), system-ui, sans-serif;
 
-  --animate-sheet-up: sheet-up 220ms ease-out;
-  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-sheet-up: sheet-up 380ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-fade-in: fade-in 240ms ease-out;
+  --animate-pop: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-rise: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes sheet-up {
   from {
-    transform: translateY(24px);
-    opacity: 0;
+    transform: translateY(100%);
   }
   to {
     transform: translateY(0);
-    opacity: 1;
   }
 }
 
@@ -61,6 +86,37 @@
   }
 }
 
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }
@@ -68,6 +124,28 @@ html {
 body {
   background: var(--theme-background);
   color: var(--theme-text);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum" 0;
+}
+
+/* Press feedback, iOS style: things dim + shrink a touch while held. */
+.pressable {
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease,
+    background-color 160ms ease;
+}
+.pressable:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+
+/* Hide scrollbars on horizontal scrollers (they still scroll). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { listShows } from "@/lib/shows";
-import ShowBoard from "@/components/ShowBoard";
+import ShowBoard, { Header } from "@/components/ShowBoard";
 import type { Show } from "@/lib/types";
 
 // Note: this app has Cache Components enabled, where `export const dynamic`
@@ -10,20 +10,7 @@ import type { Show } from "@/lib/types";
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-[640px] flex-1 px-4 pb-16 pt-5">
-      <header className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Where Were We?</h1>
-          <p className="text-sm text-muted">Our shows, and where we left off.</p>
-        </div>
-        <a
-          href="/logout"
-          className="inline-flex min-h-11 items-center rounded-full px-3 text-sm text-muted hover:bg-surface-soft"
-        >
-          Lock
-        </a>
-      </header>
-
+    <main className="mx-auto w-full max-w-[640px] flex-1 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
       <Suspense fallback={<BoardLoading />}>
         <Shows />
       </Suspense>
@@ -40,17 +27,13 @@ async function Shows() {
   } catch (err) {
     console.error("listShows failed", err);
     return (
-      <div
-        role="alert"
-        className="rounded-2xl border border-danger/30 bg-surface p-5 text-center"
-      >
-        <p className="font-semibold text-danger">
-          Hmm, we couldn&apos;t load your shows.
-        </p>
-        <p className="mt-1 text-sm text-muted">
-          Check your connection and try refreshing the page.
-        </p>
-      </div>
+      <>
+        <Header />
+        <div role="alert" className="mt-4 rounded-[14px] bg-surface px-6 py-8 text-center">
+          <p className="text-[17px] font-semibold">Couldn&apos;t load your shows</p>
+          <p className="mt-1 text-[15px] text-muted">Check your connection and pull to refresh.</p>
+        </div>
+      </>
     );
   }
 
@@ -59,13 +42,11 @@ async function Shows() {
 
 function BoardLoading() {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Loading shows">
-      {[0, 1, 2].map((i) => (
-        <div
-          key={i}
-          className="h-32 animate-pulse rounded-2xl border border-border bg-surface"
-        />
-      ))}
+    <div aria-busy="true" aria-label="Loading shows">
+      <Header />
+      <div className="h-9 animate-pulse rounded-[9px] bg-surface-2" />
+      <div className="mt-5 h-[260px] animate-pulse rounded-[22px] bg-surface" />
+      <div className="mt-7 h-[204px] animate-pulse rounded-[14px] bg-surface" />
     </div>
   );
 }

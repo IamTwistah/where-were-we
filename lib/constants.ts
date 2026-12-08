@@ -1,14 +1,16 @@
 // Edit these lists to add/rename options. `id` values are stored in the database
 // (and checked by a constraint), so adding a new id also needs a small DB migration.
 
+// `tile` is the app-icon look used everywhere a service appears: the tile's
+// background, the logo file in /public/logos, and how wide the logo sits (% of tile).
 export const SERVICES = [
-  { id: "netflix", label: "Netflix", color: "#E50914" },
-  { id: "prime", label: "Prime Video", color: "#00A8E1" },
-  { id: "disney", label: "Disney+", color: "#113CCF" },
-  { id: "hulu", label: "Hulu", color: "#1CE783" },
-  { id: "crave", label: "Crave", color: "#0072CE" },
-  { id: "apple", label: "Apple TV", color: "#555555" },
-  { id: "other", label: "Other", color: "#8B5CF6" },
+  { id: "netflix", label: "Netflix", color: "#E50914", tile: { bg: "#000000", logo: "/logos/netflix.svg", width: 46 } },
+  { id: "prime", label: "Prime Video", color: "#1399FF", tile: { bg: "linear-gradient(160deg,#1FA2FF,#0B6FD6)", logo: "/logos/prime.svg", width: 80 } },
+  { id: "disney", label: "Disney+", color: "#1A3BA8", tile: { bg: "radial-gradient(120% 90% at 50% 110%,#1F5FD6 0%,#0A1E66 55%,#050B2E 100%)", logo: "/logos/disney.svg", width: 82 } },
+  { id: "hulu", label: "Hulu", color: "#1CE783", tile: { bg: "#1CE783", logo: "/logos/hulu.svg", width: 74 } },
+  { id: "crave", label: "Crave", color: "#29C2F1", tile: { bg: "linear-gradient(160deg,#0E1B45,#050A1F)", logo: "/logos/crave.svg", width: 78 } },
+  { id: "apple", label: "Apple TV", color: "#B99BFF", tile: { bg: "#000000", logo: "/logos/apple.svg", width: 70 } },
+  { id: "other", label: "Other", color: "#8E8E93", tile: { bg: "linear-gradient(160deg,#A1A1A6,#6E6E73)", logo: null, width: 0 } },
 ] as const;
 
 export const SHOW_TYPES = [
