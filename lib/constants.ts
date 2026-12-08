@@ -5,8 +5,8 @@
 // background, the logo file in /public/logos, and how wide the logo sits (% of tile).
 export const SERVICES = [
   { id: "netflix", label: "Netflix", color: "#E50914", tile: { bg: "#000000", logo: "/logos/netflix.svg", width: 46 } },
-  { id: "prime", label: "Prime Video", color: "#1399FF", tile: { bg: "linear-gradient(160deg,#1FA2FF,#0B6FD6)", logo: "/logos/prime.svg", width: 80 } },
-  { id: "disney", label: "Disney+", color: "#1A3BA8", tile: { bg: "radial-gradient(120% 90% at 50% 110%,#1F5FD6 0%,#0A1E66 55%,#050B2E 100%)", logo: "/logos/disney.svg", width: 82 } },
+  { id: "prime", label: "Prime Video", color: "#0779FF", tile: { bg: "linear-gradient(160deg,#2E8FFF,#0560D9)", logo: "/logos/prime.svg", width: 80 } },
+  { id: "disney", label: "Disney+", color: "#316777", tile: { bg: "radial-gradient(130% 100% at 50% 115%,#6CC1D7 0%,#316777 38%,#204451 62%,#0F1829 100%)", logo: "/logos/disney.svg", width: 80 } },
   { id: "hulu", label: "Hulu", color: "#1CE783", tile: { bg: "#1CE783", logo: "/logos/hulu.svg", width: 74 } },
   { id: "crave", label: "Crave", color: "#29C2F1", tile: { bg: "linear-gradient(160deg,#0E1B45,#050A1F)", logo: "/logos/crave.svg", width: 78 } },
   { id: "apple", label: "Apple TV", color: "#B99BFF", tile: { bg: "#000000", logo: "/logos/apple.svg", width: 70 } },
