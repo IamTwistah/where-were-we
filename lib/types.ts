@@ -11,6 +11,9 @@ export type Show = {
   episode: number | null;
   release_day: DayId | null;
   last_watched_on: string | null; // "YYYY-MM-DD"
+  rating: number | null; // 1–5 stars, shared
+  review: string | null; // up to 300 characters
+  finished_on: string | null; // "YYYY-MM-DD"
   created_at: string;
   updated_at: string;
 };

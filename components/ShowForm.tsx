@@ -2,7 +2,11 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { createShow, deleteShow, updateShow } from "@/app/actions";
+import { createShow, deleteShow, finishShow, updateShow } from "@/app/actions";
+import { ReviewBox } from "@/components/FinishSheet";
+import type { OnFinished } from "@/components/ShowCard";
+import StarRating from "@/components/StarRating";
+import { localToday } from "@/lib/dates";
 import ServiceIcon from "@/components/ServiceIcon";
 import Segmented from "@/components/Segmented";
 import {
@@ -18,8 +22,8 @@ import {
 import type { ActionResult, Show } from "@/lib/types";
 
 type Props =
-  | { mode: "add"; show?: undefined; onClose: () => void }
-  | { mode: "edit"; show: Show; onClose: () => void };
+  | { mode: "add"; show?: undefined; onClose: () => void; onFinished?: undefined }
+  | { mode: "edit"; show: Show; onClose: () => void; onFinished?: OnFinished };
 
 const DAY_NAMES: Record<DayId, string> = {
   mon: "Monday",
@@ -31,10 +35,10 @@ const DAY_NAMES: Record<DayId, string> = {
   sun: "Sunday",
 };
 
-export default function ShowForm({ mode, show, onClose }: Props) {
+export default function ShowForm({ mode, show, onClose, onFinished }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [busy, setBusy] = useState<"save" | "delete" | null>(null);
+  const [busy, setBusy] = useState<"save" | "delete" | "finish" | null>(null);
   const titleId = useId();
   const titleInputRef = useRef<HTMLInputElement>(null);
 
@@ -45,6 +49,8 @@ export default function ShowForm({ mode, show, onClose }: Props) {
   const [season, setSeason] = useState(show?.season != null ? String(show.season) : "");
   const [episode, setEpisode] = useState(show?.episode != null ? String(show.episode) : "");
   const [releaseDay, setReleaseDay] = useState<DayId | "">(show?.release_day ?? "");
+  const [rating, setRating] = useState<number | null>(show?.rating ?? null);
+  const [review, setReview] = useState(show?.review ?? "");
 
   const canSave = service !== "" && title.trim() !== "" && !isPending;
 
@@ -101,6 +107,26 @@ export default function ShowForm({ mode, show, onClose }: Props) {
     submit("delete", () => deleteShow(show.id));
   }
 
+  // Finish straight from the sheet, then hand off to the board's rating sheet.
+  function handleFinish() {
+    if (mode !== "edit") return;
+    setError(null);
+    setBusy("finish");
+    startTransition(async () => {
+      try {
+        const result = await finishShow(show.id, localToday());
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        onClose();
+        onFinished?.(show);
+      } catch {
+        setError("Couldn't save that. Check your connection and try again.");
+      }
+    });
+  }
+
   const saving = isPending && busy === "save";
 
   // Rendered into <body> so animated/transformed parents (list rows) can't trap it.
@@ -123,6 +149,10 @@ export default function ShowForm({ mode, show, onClose }: Props) {
           <input type="hidden" name="type" value={type} />
           <input type="hidden" name="status" value={status} />
           <input type="hidden" name="release_day" value={releaseDay} />
+          {/* The phone's date, used if this save marks the show finished. */}
+          <input type="hidden" name="local_date" value={mode === "edit" ? localToday() : ""} />
+          {/* Rating + note are only sent for finished shows, so they're never wiped by accident. */}
+          {status === "finished" && <input type="hidden" name="rating" value={rating ?? ""} />}
 
           {/* Grabber + nav bar */}
           <header className="shrink-0 border-b border-separator bg-background">
@@ -253,6 +283,32 @@ export default function ShowForm({ mode, show, onClose }: Props) {
                 </div>
               </Group>
             </Section>
+
+            {status === "finished" && (
+              <Section header="Your rating">
+                <Group>
+                  <div className="py-2">
+                    <StarRating value={rating} onChange={setRating} size={34} />
+                  </div>
+                  <ReviewBox name="review" value={review} onChange={setReview} />
+                </Group>
+              </Section>
+            )}
+
+            {mode === "edit" && show.status !== "finished" && status !== "finished" && (
+              <Section>
+                <Group>
+                  <button
+                    type="button"
+                    onClick={handleFinish}
+                    disabled={isPending}
+                    className="flex min-h-11 w-full items-center justify-center gap-2 px-4 py-3 text-[17px] font-medium text-accent transition-colors active:bg-surface-2 disabled:opacity-50"
+                  >
+                    {isPending && busy === "finish" ? "Finishing…" : "Mark as Finished"}
+                  </button>
+                </Group>
+              </Section>
+            )}
 
             {mode === "edit" && (
               <Section>

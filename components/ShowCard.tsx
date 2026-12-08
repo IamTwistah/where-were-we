@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { bumpEpisode, markWatched } from "@/app/actions";
+import { bumpEpisode, finishShow, markWatched } from "@/app/actions";
 import { DAYS, SERVICES, STALE_AFTER_DAYS } from "@/lib/constants";
 import { daysSince, lastWatchedLabel, localToday } from "@/lib/dates";
 import type { ActionResult, Show } from "@/lib/types";
 import ServiceIcon from "./ServiceIcon";
+import { Stars } from "./StarRating";
 import ShowForm from "./ShowForm";
 
 /* ---------- shared helpers ---------- */
@@ -32,10 +33,13 @@ function dayLabel(show: Show): string | null {
   return show.release_day ? (DAYS.find((d) => d.id === show.release_day)?.label ?? null) : null;
 }
 
-type Which = "watched" | "bump";
+type Which = "watched" | "bump" | "finish";
+
+/** Called after a show is marked finished, so the board can open the rating sheet. */
+export type OnFinished = (show: Show) => void;
 
 /** Runs the two quick actions, with pending + a short "done" state for feedback. */
-function useQuickActions(show: Show) {
+function useQuickActions(show: Show, onFinished?: OnFinished) {
   const [isPending, startTransition] = useTransition();
   const [pending, setPending] = useState<Which | null>(null);
   const [done, setDone] = useState<Which | null>(null);
@@ -47,7 +51,7 @@ function useQuickActions(show: Show) {
 
   function run(which: Which) {
     const action: (id: string, d: string) => Promise<ActionResult> =
-      which === "watched" ? markWatched : bumpEpisode;
+      which === "watched" ? markWatched : which === "bump" ? bumpEpisode : finishShow;
     setError(null);
     setPending(which);
     startTransition(async () => {
@@ -58,6 +62,10 @@ function useQuickActions(show: Show) {
           return;
         }
         navigator.vibrate?.(8);
+        if (which === "finish") {
+          onFinished?.(show);
+          return;
+        }
         setDone(which);
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => setDone(null), 1600);
@@ -96,9 +104,9 @@ function Spinner() {
 
 /* ---------- Up Next: the hero card for the show you watched most recently ---------- */
 
-export function UpNextCard({ show }: { show: Show }) {
+export function UpNextCard({ show, onFinished }: { show: Show; onFinished?: OnFinished }) {
   const [editing, setEditing] = useState(false);
-  const { run, isPending, pending, done, error } = useQuickActions(show);
+  const { run, isPending, pending, done, error } = useQuickActions(show, onFinished);
   const isClient = useIsClient();
   const svc = SERVICES.find((s) => s.id === show.service);
   const progress = progressLabel(show);
@@ -185,28 +193,61 @@ export function UpNextCard({ show }: { show: Show }) {
         </button>
       </div>
 
+      <div className="relative px-5 pb-5 -mt-2.5">
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => run("finish")}
+          className="pressable flex h-[44px] w-full items-center justify-center gap-2 rounded-[14px] bg-surface-2 text-[16px] font-semibold text-text disabled:opacity-70"
+        >
+          {pending === "finish" ? (
+            <Spinner />
+          ) : (
+            <>
+              <Check className="size-[18px] text-success" /> Mark as Finished
+            </>
+          )}
+        </button>
+      </div>
+
       {error && (
         <p role="alert" className="relative px-5 pb-4 text-[13px] text-danger">
           {error}
         </p>
       )}
-      {editing && <ShowForm mode="edit" show={show} onClose={() => setEditing(false)} />}
+      {editing && (
+        <ShowForm mode="edit" show={show} onClose={() => setEditing(false)} onFinished={onFinished} />
+      )}
     </article>
   );
 }
 
 /* ---------- A row in the inset grouped list ---------- */
 
-export function ShowRow({ show }: { show: Show }) {
+function shortDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(iso);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+}
+
+export function ShowRow({ show, onFinished }: { show: Show; onFinished?: OnFinished }) {
   const [editing, setEditing] = useState(false);
   const { run, isPending, pending, done, error } = useQuickActions(show);
   const isClient = useIsClient();
   const progress = progressLabel(show);
   const stale = isClient && isStale(show);
   const inactive = show.status === "finished" || show.status === "dropped";
+  const dimmed = show.status === "dropped";
 
   const meta = [
-    show.status !== "watching" ? show.status[0].toUpperCase() + show.status.slice(1) : null,
+    show.status === "paused" || show.status === "dropped"
+      ? show.status[0].toUpperCase() + show.status.slice(1)
+      : null,
     progress,
   ].filter(Boolean);
 
@@ -221,21 +262,35 @@ export function ShowRow({ show }: { show: Show }) {
         <ServiceIcon
           service={show.service}
           size={46}
-          className={inactive ? "opacity-50 grayscale-[0.4]" : ""}
+          className={dimmed ? "opacity-50 grayscale-[0.4]" : ""}
         />
         <div className="min-w-0 flex-1">
           <h3
-            className={`truncate text-[17px] font-semibold leading-snug ${inactive ? "text-muted" : ""}`}
+            className={`truncate text-[17px] font-semibold leading-snug ${dimmed ? "text-muted" : ""}`}
           >
             {show.title}
           </h3>
-          <p className="line-clamp-2 text-[13px] leading-5 text-muted">
-            {meta.length > 0 && <span className="tabular-nums">{meta.join(" · ")}</span>}
-            {meta.length > 0 && " · "}
-            <span className={stale ? "font-medium text-stale" : ""}>
-              {isClient ? lastWatchedLabel(show.last_watched_on) : " "}
-            </span>
-          </p>
+          {show.status === "finished" ? (
+            <>
+              <p className="flex items-center gap-1.5 text-[13px] leading-5 text-muted">
+                {show.rating ? <Stars value={show.rating} /> : <span>Not rated</span>}
+                {show.finished_on && isClient && <span>· {shortDate(show.finished_on)}</span>}
+              </p>
+              {show.review && (
+                <p className="line-clamp-2 text-[13px] italic leading-[18px] text-muted">
+                  “{show.review}”
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="line-clamp-2 text-[13px] leading-5 text-muted">
+              {meta.length > 0 && <span className="tabular-nums">{meta.join(" · ")}</span>}
+              {meta.length > 0 && " · "}
+              <span className={stale ? "font-medium text-stale" : ""}>
+                {isClient ? lastWatchedLabel(show.last_watched_on) : " "}
+              </span>
+            </p>
+          )}
         </div>
       </button>
 
@@ -283,7 +338,9 @@ export function ShowRow({ show }: { show: Show }) {
           {error}
         </p>
       )}
-      {editing && <ShowForm mode="edit" show={show} onClose={() => setEditing(false)} />}
+      {editing && (
+        <ShowForm mode="edit" show={show} onClose={() => setEditing(false)} onFinished={onFinished} />
+      )}
     </article>
   );
 }

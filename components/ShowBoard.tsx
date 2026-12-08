@@ -7,6 +7,7 @@ import Segmented from "./Segmented";
 import ServiceIcon from "./ServiceIcon";
 import { ShowRow, UpNextCard, useIsClient } from "./ShowCard";
 import ShowForm from "./ShowForm";
+import FinishSheet from "./FinishSheet";
 
 type StatusFilter = "current" | "finished" | "dropped" | "all";
 
@@ -101,11 +102,16 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("current");
   const [serviceFilter, setServiceFilter] = useState<ServiceId | "all">("all");
   const [adding, setAdding] = useState(false);
+  const [finishing, setFinishing] = useState<Show | null>(null);
 
-  const byStatus = useMemo(
-    () => shows.filter((s) => matchesStatus(s.status, statusFilter)),
-    [shows, statusFilter],
-  );
+  const byStatus = useMemo(() => {
+    const list = shows.filter((s) => matchesStatus(s.status, statusFilter));
+    // Finished tab: most recently finished first.
+    if (statusFilter === "finished") {
+      list.sort((a, b) => (b.finished_on ?? "").localeCompare(a.finished_on ?? ""));
+    }
+    return list;
+  }, [shows, statusFilter]);
 
   // Logo filter: only services that have at least one show (any status).
   const services = useMemo(
@@ -184,7 +190,7 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
           )}
 
           <div className="mt-5 space-y-7">
-            {upNext && <UpNextCard key={upNext.id} show={upNext} />}
+            {upNext && <UpNextCard key={upNext.id} show={upNext} onFinished={setFinishing} />}
 
             {rest.length > 0 && (
               <section>
@@ -197,7 +203,7 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
                       key={show.id}
                       className="animate-rise ml-[74px] [&>article]:-ml-[74px]"
                     >
-                      <ShowRow show={show} />
+                      <ShowRow show={show} onFinished={setFinishing} />
                     </li>
                   ))}
                 </ul>
@@ -227,6 +233,7 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
       )}
 
       {adding && <ShowForm mode="add" onClose={() => setAdding(false)} />}
+      {finishing && <FinishSheet show={finishing} onClose={() => setFinishing(null)} />}
     </>
   );
 }

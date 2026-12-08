@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { isAuthed } from "@/lib/auth";
-import { DAYS, SERVICES, SHOW_TYPES, STATUSES } from "@/lib/constants";
+import { DAYS, REVIEW_MAX, SERVICES, SHOW_TYPES, STATUSES } from "@/lib/constants";
 import { getDb } from "@/lib/supabase";
 import type { ActionResult, Show } from "@/lib/types";
 
@@ -16,7 +16,12 @@ type ShowInput = Pick<
   | "episode"
   | "release_day"
   | "last_watched_on"
+  | "rating"
+  | "review"
+  | "finished_on"
 >;
+
+
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const NOT_AUTHED: ActionResult = { ok: false, error: "Please log in again." };
@@ -54,6 +59,20 @@ function optInt(value: string, label: string): number | null {
 
 class ValidationError extends Error {}
 
+function parseRating(value: string): number | null {
+  if (value === "" || value === "0") return null;
+  if (!/^[1-5]$/.test(value)) throw new ValidationError("Rating must be 1 to 5 stars.");
+  return Number(value);
+}
+
+function parseReview(value: unknown): string | null {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (text.length > REVIEW_MAX) {
+    throw new ValidationError(`Keep the note to ${REVIEW_MAX} characters.`);
+  }
+  return text === "" ? null : text;
+}
+
 function parseShow(formData: FormData): Partial<ShowInput> {
   const title = str(formData, "title");
   if (!title) throw new ValidationError("Title is required.");
@@ -76,6 +95,12 @@ function parseShow(formData: FormData): Partial<ShowInput> {
   };
   // Only touch last_watched_on when the form actually sends it, so editing
   // a show (whose form has no date field) doesn't wipe its last-watched date.
+  if (formData.has("rating")) {
+    input.rating = parseRating(str(formData, "rating"));
+  }
+  if (formData.has("review")) {
+    input.review = parseReview(formData.get("review"));
+  }
   if (formData.has("last_watched_on")) {
     input.last_watched_on = lastWatched === "" ? null : lastWatched;
   }
@@ -110,6 +135,14 @@ export async function updateShow(id: string, formData: FormData): Promise<Action
     if (!(await isAuthed())) return NOT_AUTHED;
     if (!checkId(id)) return { ok: false, error: "Invalid show." };
     const input = parseShow(formData);
+    const current = await getShow(id);
+    if (!current) return { ok: false, error: "Show not found." };
+    if (input.status === "finished" && current.status !== "finished") {
+      const today = str(formData, "local_date");
+      input.finished_on = isValidDate(today) ? today : new Date().toISOString().slice(0, 10);
+    } else if (input.status && input.status !== "finished") {
+      input.finished_on = null;
+    }
     const { data, error } = await getDb().from("shows").update(input).eq("id", id).select("id");
     if (error) throw error;
     if (!data || data.length === 0) return { ok: false, error: "Show not found." };
@@ -187,5 +220,64 @@ export async function bumpEpisode(id: string, localDate: string): Promise<Action
     return { ok: true };
   } catch (err) {
     return fail(err, "Couldn't update the episode. Please try again.");
+  }
+}
+
+export async function finishShow(id: string, localDate: string): Promise<ActionResult> {
+  try {
+    if (!(await isAuthed())) return NOT_AUTHED;
+    if (!checkId(id)) return { ok: false, error: "Invalid show." };
+    if (typeof localDate !== "string" || !isValidDate(localDate)) {
+      return { ok: false, error: "Invalid date." };
+    }
+    const { data, error } = await getDb()
+      .from("shows")
+      .update({ status: "finished", finished_on: localDate, last_watched_on: localDate })
+      .eq("id", id)
+      .select("id");
+    if (error) throw error;
+    if (!data || data.length === 0) return { ok: false, error: "Show not found." };
+    revalidatePath("/");
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Couldn't mark it finished. Please try again.");
+  }
+}
+
+export async function rateShow(
+  id: string,
+  rating: number | null,
+  review: string,
+): Promise<ActionResult> {
+  try {
+    if (!(await isAuthed())) return NOT_AUTHED;
+    if (!checkId(id)) return { ok: false, error: "Invalid show." };
+    const patch = {
+      rating: parseRating(rating == null ? "" : String(rating)),
+      review: parseReview(review),
+    };
+    const { data, error } = await getDb().from("shows").update(patch).eq("id", id).select("id");
+    if (error) throw error;
+    if (!data || data.length === 0) return { ok: false, error: "Show not found." };
+    revalidatePath("/");
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Couldn't save the rating. Please try again.");
+  }
+}
+
+export async function unfinishShow(id: string): Promise<ActionResult> {
+  try {
+    if (!(await isAuthed())) return NOT_AUTHED;
+    if (!checkId(id)) return { ok: false, error: "Invalid show." };
+    const { error } = await getDb()
+      .from("shows")
+      .update({ status: "watching", finished_on: null })
+      .eq("id", id);
+    if (error) throw error;
+    revalidatePath("/");
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Couldn't undo. Please try again.");
   }
 }

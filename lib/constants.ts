@@ -43,3 +43,6 @@ export type ServiceId = (typeof SERVICES)[number]["id"];
 export type ShowTypeId = (typeof SHOW_TYPES)[number]["id"];
 export type StatusId = (typeof STATUSES)[number]["id"];
 export type DayId = (typeof DAYS)[number]["id"];
+
+/** Longest note allowed on a finished show (the DB enforces it too). */
+export const REVIEW_MAX = 300;
