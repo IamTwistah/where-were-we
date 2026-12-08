@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Where Were We?
 
-## Getting Started
+A tiny shared tracker for the shows we're halfway through. Which episode, which
+service, when we last watched. Both of us open it on our phones. There are no
+accounts, just one shared passcode.
 
-First, run the development server:
+## Stack
+
+- **Next.js** (App Router, TypeScript, Tailwind) hosted on **Vercel**
+- **Supabase** (Postgres) for the data
+
+## Environment variables
+
+Copy `.env.example` to `.env.local` and fill it in:
+
+| Variable           | What it is                                                                 |
+| ------------------ | -------------------------------------------------------------------------- |
+| `APP_PASSCODE`     | The shared passcode typed on the login screen                              |
+| `SUPABASE_URL`     | Your Supabase project URL                                                  |
+| `SUPABASE_KEY`     | Supabase API key used by the server                                        |
+| `SUPABASE_APP_KEY` | Sent as the `x-app-key` header; must match the value in `private.app_config` |
+
+On Vercel, set the same four under Project → Settings → Environment Variables.
+
+## Run it locally
 
 ```bash
+npm install
+cp .env.example .env.local   # then fill in real values
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and enter the passcode.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Changing the passcode
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Edit `APP_PASSCODE` in Vercel (Project → Settings → Environment Variables), then
+redeploy. The login cookie comes from the passcode, so changing it logs everyone
+out. Just log in again with the new one. To log out by hand, visit `/logout`.
 
-## Learn More
+## Making it yours
 
-To learn more about Next.js, take a look at the following resources:
+- **Colors**: the `THEME` block at the top of `app/globals.css`.
+- **Streaming services, show types and statuses**: the lists in `lib/constants.ts`.
+  Adding a new service `id` also means updating the database check constraint on
+  `shows`, or saving will fail. Changing only a label or color is fine.
+- **"It's been a while" tag**: `STALE_AFTER_DAYS` in `lib/constants.ts`.
+- **Card layout**: `components/ShowCard.tsx`.
+- **Add/edit form**: `components/ShowForm.tsx`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Database notes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Everything lives in one table: `shows`.
+- Row Level Security is on. Requests must send an `x-app-key` header matching
+  the value stored in `private.app_config`. The server sends `SUPABASE_APP_KEY`
+  for this, so the two must match.
+- How the site is gated: `proxy.ts` sends anyone without a valid session cookie
+  to `/login`, and the server actions check the cookie again before touching
+  data.

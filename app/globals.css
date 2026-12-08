@@ -1,26 +1,73 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   THEME — tweak me!
+   All the app's colors live here. Change a value, save, and the whole app
+   follows. Any CSS color works: #hex, rgb(), hsl(), or names like "pink".
+   (Streaming-service badge colors live in lib/constants.ts.)
+   ========================================================================== */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --theme-background: #fdf6ee; /* page background (warm cream) */
+  --theme-surface: #ffffff; /* cards, the add/edit sheet */
+  --theme-surface-soft: #f6ebdf; /* chips, pills, inputs, subtle fills */
+  --theme-text: #3d2f28; /* main text */
+  --theme-muted: #8a766a; /* secondary / small text */
+  --theme-accent: #c9553e; /* buttons, selected chips (coral) */
+  --theme-accent-text: #ffffff; /* text on top of the accent color */
+  --theme-border: #ecdccb; /* card + input outlines */
+  --theme-stale: #fbe3bf; /* "It's been a while" tag background */
+  --theme-stale-text: #8a4b00; /* "It's been a while" tag text */
+  --theme-danger: #b4352a; /* errors and the Delete button */
 }
+/* ======================== end of THEME block ============================ */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--theme-background);
+  --color-surface: var(--theme-surface);
+  --color-surface-soft: var(--theme-surface-soft);
+  --color-text: var(--theme-text);
+  --color-muted: var(--theme-muted);
+  --color-accent: var(--theme-accent);
+  --color-accent-text: var(--theme-accent-text);
+  --color-border: var(--theme-border);
+  --color-stale: var(--theme-stale);
+  --color-stale-text: var(--theme-stale-text);
+  --color-danger: var(--theme-danger);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --animate-sheet-up: sheet-up 220ms ease-out;
+  --animate-fade-in: fade-in 160ms ease-out;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
   }
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--theme-background);
+  color: var(--theme-text);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
