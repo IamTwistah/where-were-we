@@ -10,6 +10,12 @@ import ShowForm from "./ShowForm";
 import FinishSheet from "./FinishSheet";
 
 type StatusFilter = "current" | "finished" | "dropped" | "all";
+type FinishedSort = "recent" | "stars";
+
+const FINISHED_SORTS: { id: FinishedSort; label: string }[] = [
+  { id: "recent", label: "Recent" },
+  { id: "stars", label: "Top Rated" },
+];
 
 const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
   { id: "current", label: "Watching" },
@@ -103,15 +109,22 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
   const [serviceFilter, setServiceFilter] = useState<ServiceId | "all">("all");
   const [adding, setAdding] = useState(false);
   const [finishing, setFinishing] = useState<Show | null>(null);
+  const [finishedSort, setFinishedSort] = useState<FinishedSort>("recent");
 
   const byStatus = useMemo(() => {
     const list = shows.filter((s) => matchesStatus(s.status, statusFilter));
-    // Finished tab: most recently finished first.
+    // Finished tab: most recently finished first, or by stars (unrated last).
     if (statusFilter === "finished") {
-      list.sort((a, b) => (b.finished_on ?? "").localeCompare(a.finished_on ?? ""));
+      const byRecent = (a: Show, b: Show) =>
+        (b.finished_on ?? "").localeCompare(a.finished_on ?? "");
+      list.sort(
+        finishedSort === "stars"
+          ? (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || byRecent(a, b)
+          : byRecent,
+      );
     }
     return list;
-  }, [shows, statusFilter]);
+  }, [shows, statusFilter, finishedSort]);
 
   // Logo filter: only services that have at least one show (any status).
   const services = useMemo(
@@ -194,9 +207,22 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
 
             {rest.length > 0 && (
               <section>
-                <h2 className="px-4 pb-1.5 text-[13px] font-semibold uppercase tracking-[0.04em] text-muted">
-                  {sectionTitle}
-                </h2>
+                <div className="flex items-end justify-between gap-3 pb-1.5 pl-4">
+                  <h2 className="text-[13px] font-semibold uppercase tracking-[0.04em] text-muted">
+                    {sectionTitle}
+                  </h2>
+                  {statusFilter === "finished" && rest.length > 1 && (
+                    <div className="w-[176px]">
+                      <Segmented
+                        name="Sort finished shows"
+                        size="sm"
+                        options={FINISHED_SORTS}
+                        value={finishedSort}
+                        onChange={setFinishedSort}
+                      />
+                    </div>
+                  )}
+                </div>
                 <ul className="divide-y divide-separator overflow-hidden rounded-[14px] bg-surface [&>li]:border-separator">
                   {rest.map((show) => (
                     <li
