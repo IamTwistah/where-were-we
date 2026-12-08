@@ -126,6 +126,13 @@ export function UpNextCard({ show, onFinished }: { show: Show; onFinished?: OnFi
       <button
         type="button"
         onClick={() => setEditing(true)}
+        className="pressable absolute right-4 top-4 z-10 h-8 rounded-full bg-surface-2/80 px-3.5 text-[13px] font-semibold text-muted backdrop-blur before:absolute before:-inset-1.5 before:content-['']"
+      >
+        Edit
+      </button>
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
         aria-label={`Edit ${show.title}`}
         className="relative block w-full px-5 pb-4 pt-5 text-left"
       >
@@ -154,7 +161,11 @@ export function UpNextCard({ show, onFinished }: { show: Show; onFinished?: OnFi
           </div>
           <div className="text-right text-[13px] leading-5 text-muted">
             <p className={stale ? "font-medium text-stale" : ""}>
-              {isClient ? `Watched ${lastWatchedLabel(show.last_watched_on)}` : " "}
+              {!isClient
+                ? " "
+                : show.last_watched_on
+                  ? `Watched ${lastWatchedLabel(show.last_watched_on)}`
+                  : "Not started yet"}
             </p>
             {day && <p>New episodes {day}</p>}
           </div>
@@ -235,7 +246,16 @@ function shortDate(iso: string): string {
   });
 }
 
-export function ShowRow({ show, onFinished }: { show: Show; onFinished?: OnFinished }) {
+export function ShowRow({
+  show,
+  onFinished,
+  onSelect,
+}: {
+  show: Show;
+  onFinished?: OnFinished;
+  /** When set (Watching tab), tapping the row brings it up into the Up Next card. */
+  onSelect?: (show: Show) => void;
+}) {
   const [editing, setEditing] = useState(false);
   const { run, isPending, pending, done, error } = useQuickActions(show);
   const isClient = useIsClient();
@@ -255,8 +275,8 @@ export function ShowRow({ show, onFinished }: { show: Show; onFinished?: OnFinis
     <article className="relative flex items-center gap-3 pl-4 pr-2">
       <button
         type="button"
-        onClick={() => setEditing(true)}
-        aria-label={`Edit ${show.title}`}
+        onClick={() => (onSelect ? onSelect(show) : setEditing(true))}
+        aria-label={onSelect ? `Open ${show.title}` : `Edit ${show.title}`}
         className="flex min-h-[68px] min-w-0 flex-1 items-center gap-3 py-2.5 text-left active:opacity-60"
       >
         <ServiceIcon
@@ -307,29 +327,26 @@ export function ShowRow({ show, onFinished }: { show: Show; onFinished?: OnFinis
           >
             {pending === "bump" ? <Spinner /> : done === "bump" ? <Check className="size-4 animate-pop" /> : "+1"}
           </button>
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => run("watched")}
-            aria-label="Watched tonight"
-            className="pressable flex size-11 items-center justify-center rounded-full disabled:opacity-60"
-          >
-            <span
-              className={`flex size-[30px] items-center justify-center rounded-full border-[1.5px] transition-colors ${
-                done === "watched"
-                  ? "border-success bg-success text-white"
-                  : "border-faint text-transparent"
-              }`}
+          {onSelect && (
+            // iOS-style chevron: tells you the row opens. Tapping it does the same as the row.
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              onClick={() => onSelect(show)}
+              className="flex h-11 w-7 items-center justify-center text-faint"
             >
-              {pending === "watched" ? (
-                <span className="text-faint">
-                  <Spinner />
-                </span>
-              ) : (
-                <Check className={`size-4 ${done === "watched" ? "animate-pop" : ""}`} />
-              )}
-            </span>
-          </button>
+              <svg viewBox="0 0 24 24" className="size-[17px]" fill="none">
+                <path
+                  d="M9 5.5l6.5 6.5L9 18.5"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          )}
         </div>
       )}
 

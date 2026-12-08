@@ -110,6 +110,10 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
   const [adding, setAdding] = useState(false);
   const [finishing, setFinishing] = useState<Show | null>(null);
   const [finishedSort, setFinishedSort] = useState<FinishedSort>("recent");
+  // A show tapped in "Also watching" takes over the Up Next card. The pin remembers
+  // which `shows` list it was made from, so it lets go on its own as soon as the
+  // data refreshes after any action, and the most recent show leads again.
+  const [pinned, setPinned] = useState<{ id: string; shows: Show[] } | null>(null);
 
   const byStatus = useMemo(() => {
     const list = shows.filter((s) => matchesStatus(s.status, statusFilter));
@@ -141,12 +145,21 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
       ? byStatus
       : byStatus.filter((s) => s.service === activeService);
 
-  // "Up Next" = the most recently watched current show (list is sorted that way).
-  const upNext =
-    statusFilter === "current" && visible[0]?.last_watched_on
-      ? visible[0]
+  // "Up Next" = the show tapped from the list, otherwise the most recently
+  // watched current show (the list is sorted that way).
+  const pinnedShow =
+    statusFilter === "current" && pinned?.shows === shows
+      ? (visible.find((s) => s.id === pinned.id) ?? null)
       : null;
-  const rest = upNext ? visible.slice(1) : visible;
+  const upNext =
+    pinnedShow ??
+    (statusFilter === "current" && visible[0]?.last_watched_on ? visible[0] : null);
+  const rest = upNext ? visible.filter((s) => s.id !== upNext.id) : visible;
+
+  function bringToTop(show: Show) {
+    setPinned({ id: show.id, shows });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   const sectionTitle =
     statusFilter === "current"
@@ -229,7 +242,11 @@ export default function ShowBoard({ shows }: { shows: Show[] }) {
                       key={show.id}
                       className="animate-rise ml-[74px] [&>article]:-ml-[74px]"
                     >
-                      <ShowRow show={show} onFinished={setFinishing} />
+                      <ShowRow
+                        show={show}
+                        onFinished={setFinishing}
+                        onSelect={statusFilter === "current" ? bringToTop : undefined}
+                      />
                     </li>
                   ))}
                 </ul>
